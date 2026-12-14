@@ -30,8 +30,15 @@ func NewMTLSTransport(certPEM, keyPEM, caPEM string) (*http.Transport, error) {
 
 // NewCATrustTransport creates an http.Transport that trusts the given CA
 // certificate(s) but does not present a client certificate.
+//
+// The system roots are kept in the pool: controllers (for example NetFoundry
+// hosted ones) often serve a publicly trusted certificate on the web port while
+// the EST CA only covers the controller's private PKI.
 func NewCATrustTransport(caPEM string) (*http.Transport, error) {
-	caPool := x509.NewCertPool()
+	caPool, err := x509.SystemCertPool()
+	if err != nil || caPool == nil {
+		caPool = x509.NewCertPool()
+	}
 	if !caPool.AppendCertsFromPEM([]byte(caPEM)) {
 		return nil, fmt.Errorf("failed to parse CA certificate")
 	}
