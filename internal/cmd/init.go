@@ -23,6 +23,7 @@ func newInitCmd() *cobra.Command {
 		idpClientSecret    string
 		idpAudience        string
 		idpScopes          string
+		idpRedirectURI     string
 		identityFile       string
 		username           string
 		password           string
@@ -81,8 +82,18 @@ func newInitCmd() *cobra.Command {
 				if idpAudience == "" {
 					return fmt.Errorf("--idp-audience is required for device-auth auth mode")
 				}
+			case "auth-code":
+				if zitiControllerHost == "" {
+					return fmt.Errorf("--ziti-controller-host is required")
+				}
+				if idpDomain == "" {
+					return fmt.Errorf("--idp-domain is required")
+				}
+				if idpClientID == "" {
+					return fmt.Errorf("--idp-client-id is required")
+				}
 			default:
-				return fmt.Errorf("invalid --auth-mode: %q (must be device-auth, client-credentials, identity, or updb)", authMode)
+				return fmt.Errorf("invalid --auth-mode: %q (must be device-auth, auth-code, client-credentials, identity, or updb)", authMode)
 			}
 
 			// Create/switch to the profile, then clear it
@@ -133,6 +144,24 @@ func newInitCmd() *cobra.Command {
 					return err
 				}
 
+			case "auth-code":
+				if err := auth.RequestAuthCodeAuthorization(credStore, auth.AuthCodeConfig{
+					IDPDomain:   idpDomain,
+					ClientID:    idpClientID,
+					Audience:    idpAudience,
+					Scopes:      idpScopes,
+					RedirectURI: idpRedirectURI,
+				}); err != nil {
+					terminal.Error("Failed to authenticate with authorization code flow.")
+					return err
+				}
+				if err := credStore.SetControllerHost(zitiControllerHost); err != nil {
+					return err
+				}
+				if err := credStore.SetIDPClientID(idpClientID); err != nil {
+					return err
+				}
+
 			case "device-auth":
 				if err := auth.RequestDeviceAuthorization(credStore, auth.DeviceAuthConfig{
 					IDPDomain: idpDomain,
@@ -165,7 +194,7 @@ func newInitCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&authMode, "auth-mode", "", "Authentication mode: device-auth, client-credentials, identity, or updb (required)")
+	cmd.Flags().StringVar(&authMode, "auth-mode", "", "Authentication mode: device-auth, auth-code, client-credentials, identity, or updb (required)")
 	cmd.Flags().StringVar(&clientType, "client", "claude", "Client to configure (claude, claude-code, cursor, opencode, windsurf, vscode, warp)")
 	cmd.Flags().StringVar(&zitiControllerHost, "ziti-controller-host", "", "Ziti controller host")
 	cmd.Flags().StringVar(&idpDomain, "idp-domain", "", "IdP domain")
@@ -173,6 +202,7 @@ func newInitCmd() *cobra.Command {
 	cmd.Flags().StringVar(&idpClientSecret, "idp-client-secret", "", "IdP client secret")
 	cmd.Flags().StringVar(&idpAudience, "idp-audience", "", "IdP audience")
 	cmd.Flags().StringVar(&idpScopes, "idp-scopes", "", "Space-separated scopes for device-auth (required by Microsoft Entra ID)")
+	cmd.Flags().StringVar(&idpRedirectURI, "idp-redirect-uri", "", "Loopback callback URI for auth-code (default "+auth.DefaultAuthCodeRedirectURI+")")
 	cmd.Flags().StringVar(&identityFile, "identity-file", "", "Path to Ziti identity JSON file")
 	cmd.Flags().StringVar(&username, "username", "", "UPDB username")
 	cmd.Flags().StringVar(&password, "password", "", "UPDB password")
