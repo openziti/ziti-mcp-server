@@ -22,6 +22,7 @@ func newInitCmd() *cobra.Command {
 		idpClientID        string
 		idpClientSecret    string
 		idpAudience        string
+		idpScopes          string
 		identityFile       string
 		username           string
 		password           string
@@ -137,6 +138,7 @@ func newInitCmd() *cobra.Command {
 					IDPDomain: idpDomain,
 					ClientID:  idpClientID,
 					Audience:  idpAudience,
+					Scopes:    idpScopes,
 				}); err != nil {
 					terminal.Error("Failed to authenticate with device auth.")
 					return err
@@ -170,6 +172,7 @@ func newInitCmd() *cobra.Command {
 	cmd.Flags().StringVar(&idpClientID, "idp-client-id", "", "IdP client ID")
 	cmd.Flags().StringVar(&idpClientSecret, "idp-client-secret", "", "IdP client secret")
 	cmd.Flags().StringVar(&idpAudience, "idp-audience", "", "IdP audience")
+	cmd.Flags().StringVar(&idpScopes, "idp-scopes", "", "Space-separated scopes for device-auth (required by Microsoft Entra ID)")
 	cmd.Flags().StringVar(&identityFile, "identity-file", "", "Path to Ziti identity JSON file")
 	cmd.Flags().StringVar(&username, "username", "", "UPDB username")
 	cmd.Flags().StringVar(&password, "password", "", "UPDB password")
