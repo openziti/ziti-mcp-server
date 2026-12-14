@@ -135,7 +135,7 @@ ziti-mcp-server init \
   --profile prod
 ```
 
-See [Authentication](#-authentication) for all supported modes (UPDB, device auth, client credentials, identity file).
+See [Authentication](#-authentication) for all supported modes (UPDB, device auth, auth code, client credentials, identity file).
 
 ### Manual Client Configuration
 
@@ -185,7 +185,7 @@ The Ziti MCP Server uses the Ziti Management API and requires authentication to 
 
 ### Authentication Modes
 
-The server supports four authentication modes:
+The server supports five authentication modes:
 
 #### UPDB Mode (Username/Password)
 
@@ -214,7 +214,30 @@ ziti-mcp-server init \
   --idp-audience <your-audience>
 ```
 
+Add `--idp-scopes "<scope> ..."` if your IdP requires scopes on the device code request. Microsoft Entra ID, for example, rejects the request without one.
+
 Or at runtime via the `loginDeviceAuth` tool (returns a verification URL for the user, then `completeLogin` to finish).
+
+#### Auth Code Mode (Browser Login with PKCE)
+
+Use this mode for interactive browser login with the OAuth 2.0 authorization code flow and PKCE. The sign-in happens in a single browser session, so it works where the device flow is blocked, for example by Conditional Access policies that require a managed device or that disable the device code flow. This is the flow the `ziti` CLI and the tunnelers use for external JWT signers:
+
+```bash
+ziti-mcp-server init \
+  --auth-mode auth-code \
+  --ziti-controller-host <your-controller-host> \
+  --idp-domain <your-idp-domain> \
+  --idp-client-id <your-client-id> \
+  --idp-scopes "<scope> offline_access"
+```
+
+- The server opens your browser and waits for the redirect on `http://localhost:20314/auth/callback`. That redirect URI must be registered for the client at your IdP. Use `--idp-redirect-uri` to override it (loopback `http` URIs with an explicit port only).
+- Only one login can listen on the callback port at a time, so finish any other login (for example `ziti edge login`) first.
+- `--idp-scopes` defaults to `openid`. Add `offline_access` if your IdP needs it to issue a refresh token.
+- `--idp-audience` is optional and sent as the `audience` parameter.
+- For Microsoft Entra ID use the v2.0 issuer as the domain, for example `login.microsoftonline.com/<tenant-id>/v2.0`.
+
+This mode is available through `init` only; there is no runtime login tool for it.
 
 #### Client Credentials Mode (Service Account)
 
@@ -392,7 +415,7 @@ This approach offers several important benefits:
 
 - Credentials are stored in `~/.config/ziti-mcp-server/config.json` with 0600 permissions
 - The config file is never world-readable
-- Authentication supports OAuth 2.0 device authorization, client credentials, mTLS certificates, and UPDB
+- Authentication supports OAuth 2.0 device authorization, authorization code with PKCE, client credentials, mTLS certificates, and UPDB
 - Easy credential removal via `logout` command or tool
 
 > [!IMPORTANT]
