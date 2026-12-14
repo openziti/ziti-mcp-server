@@ -64,14 +64,14 @@ func RequestDeviceAuthorization(s *store.Store, cfg DeviceAuthConfig) error {
 	defer func() { _ = resp.Body.Close() }()
 
 	var deviceResp struct {
-		DeviceCode              string `json:"device_code"`
-		UserCode                string `json:"user_code"`
-		VerificationURI         string `json:"verification_uri"`
-		VerificationURIComplete string `json:"verification_uri_complete"`
-		Interval                int    `json:"interval"`
-		ExpiresIn               int    `json:"expires_in"`
-		Error                   string `json:"error"`
-		ErrorDescription        string `json:"error_description"`
+		DeviceCode              string  `json:"device_code"`
+		UserCode                string  `json:"user_code"`
+		VerificationURI         string  `json:"verification_uri"`
+		VerificationURIComplete string  `json:"verification_uri_complete"`
+		Interval                flexInt `json:"interval"`
+		ExpiresIn               flexInt `json:"expires_in"`
+		Error                   string  `json:"error"`
+		ErrorDescription        string  `json:"error_description"`
 	}
 
 	if err := json.NewDecoder(resp.Body).Decode(&deviceResp); err != nil {
@@ -97,7 +97,7 @@ func RequestDeviceAuthorization(s *store.Store, cfg DeviceAuthConfig) error {
 	}
 
 	// Poll for token
-	interval := time.Duration(deviceResp.Interval) * time.Second
+	interval := time.Duration(int(deviceResp.Interval)) * time.Second
 	if interval == 0 {
 		interval = 5 * time.Second
 	}
@@ -169,14 +169,14 @@ func RequestDeviceCode(cfg DeviceAuthConfig) (*DeviceCodeResult, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	var deviceResp struct {
-		DeviceCode              string `json:"device_code"`
-		UserCode                string `json:"user_code"`
-		VerificationURI         string `json:"verification_uri"`
-		VerificationURIComplete string `json:"verification_uri_complete"`
-		Interval                int    `json:"interval"`
-		ExpiresIn               int    `json:"expires_in"`
-		Error                   string `json:"error"`
-		ErrorDescription        string `json:"error_description"`
+		DeviceCode              string  `json:"device_code"`
+		UserCode                string  `json:"user_code"`
+		VerificationURI         string  `json:"verification_uri"`
+		VerificationURIComplete string  `json:"verification_uri_complete"`
+		Interval                flexInt `json:"interval"`
+		ExpiresIn               flexInt `json:"expires_in"`
+		Error                   string  `json:"error"`
+		ErrorDescription        string  `json:"error_description"`
 	}
 
 	if err := json.NewDecoder(resp.Body).Decode(&deviceResp); err != nil {
@@ -194,8 +194,8 @@ func RequestDeviceCode(cfg DeviceAuthConfig) (*DeviceCodeResult, error) {
 		VerificationURIComplete: deviceResp.VerificationURIComplete,
 		TokenEndpoint:           doc.TokenEndpoint,
 		ClientID:                cfg.ClientID,
-		Interval:                deviceResp.Interval,
-		ExpiresIn:               deviceResp.ExpiresIn,
+		Interval:                int(deviceResp.Interval),
+		ExpiresIn:               int(deviceResp.ExpiresIn),
 	}, nil
 }
 
